@@ -44,13 +44,13 @@
     "check:lockfile": "node scripts/check-lockfile.mjs"
   },
   "dependencies": {
-    "@codemirror/commands": "^6.8.1",
-    "@codemirror/lang-markdown": "^6.5.0",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-markdown": "^6.5.3",
     "@codemirror/language-data": "^6.5.2",
-    "@codemirror/search": "^6.7.2",
+    "@codemirror/search": "^6.7.3",
     "@codemirror/state": "^6.5.2",
     "@codemirror/theme-one-dark": "^6.1.3",
-    "@codemirror/view": "^6.43.15",
+    "@codemirror/view": "^6.44.2",
     "@milkdown/crepe": "7.23.0",
     "@milkdown/kit": "7.23.0",
     "@standardnotes/editor-kit": "github:standardnotes/editor-kit#626d7a6e63d4ada48be36676c466fea46d7709d3",
