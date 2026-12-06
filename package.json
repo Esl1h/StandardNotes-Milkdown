@@ -55,7 +55,7 @@
     "@milkdown/kit": "7.23.0",
     "@standardnotes/editor-kit": "github:standardnotes/editor-kit#626d7a6e63d4ada48be36676c466fea46d7709d3",
     "codemirror": "^6.0.2",
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.1",
     "mdast-util-to-markdown": "^2.2.3",
     "mermaid": "^12.1.0",
     "prosemirror-search": "^1.1.1",
