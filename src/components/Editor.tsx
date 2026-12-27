@@ -9,6 +9,7 @@ import { setPreferenceStore } from '../lib/layout';
 import { markdownPreview } from '../lib/preview';
 import { EchoGuard } from '../lib/echoGuard';
 import { releaseSavedPayloads } from '../lib/sentMessages';
+import { saveToShownNote, type KitNote } from '../lib/kitSave';
 
 /** How long to wait for Standard Notes to stream the note before saying so */
 const NOTE_WAIT_MS = 5000;
@@ -50,6 +51,15 @@ export default class Editor extends React.Component<Record<string, never>, Edito
   /** The note EditorKit last streamed; setEditorRawText does not carry the id */
   noteUuid?: string;
 
+  /** The note whose text is shown; streamed text of another one is a switch */
+  shownNoteUuid?: string;
+
+  /** True when the last streamed text already counted as a note switch */
+  switchHandled = false;
+
+  /** That note itself, which saves go to */
+  shownNote?: KitNote;
+
   componentDidMount() {
     this.waitTimer = setTimeout(() => this.setState({ waitTimedOut: true }), NOTE_WAIT_MS);
   }
@@ -62,16 +72,30 @@ export default class Editor extends React.Component<Record<string, never>, Edito
     const delegate: EditorKitDelegate = {
       onNoteValueChange: async (note) => {
         this.noteUuid = note.uuid;
+        this.shownNote = note;
       },
       setEditorRawText: (text: string) => {
         // A late echo of an earlier save would undo what was typed since.
         if (this.echoGuard.isStaleEcho(this.noteUuid, text, this.state.rawText)) {
           return;
         }
-        this.setState({ rawText: text, noteReceived: true });
+        // After a metadata-only stream of the next note, EditorKit takes its
+        // text for an update of the same one and clearUndoHistory never comes.
+        const switched = this.noteUuid !== this.shownNoteUuid;
+        this.shownNoteUuid = this.noteUuid;
+        this.switchHandled = switched;
+        this.setState(({ historyEpoch }) => ({
+          rawText: text,
+          noteReceived: true,
+          historyEpoch: switched ? historyEpoch + 1 : historyEpoch,
+        }));
       },
       // EditorKit calls this after setEditorRawText when the note changed.
       clearUndoHistory: () => {
+        if (this.switchHandled) {
+          this.switchHandled = false;
+          return;
+        }
         this.setState(({ historyEpoch }) => ({ historyEpoch: historyEpoch + 1 }));
       },
       handleRequestForContentHeight: () => undefined,
@@ -104,7 +128,9 @@ export default class Editor extends React.Component<Record<string, never>, Edito
      */
     try {
       releaseSavedPayloads(this.editorKit);
-      this.editorKit.onEditorValueChanged(text);
+      this.shownNote = saveToShownNote(this.editorKit, this.shownNote, text, () =>
+        this.editorKit.onEditorValueChanged(text)
+      );
     } catch (error) {
       console.log('Error saving note:', error);
     }
