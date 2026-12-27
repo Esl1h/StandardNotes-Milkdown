@@ -9,6 +9,7 @@ import { setPreferenceStore } from '../lib/layout';
 import { markdownPreview } from '../lib/preview';
 import { EchoGuard } from '../lib/echoGuard';
 import { releaseSavedPayloads } from '../lib/sentMessages';
+import { saveToShownNote, type KitNote } from '../lib/kitSave';
 
 /** How long to wait for Standard Notes to stream the note before saying so */
 const NOTE_WAIT_MS = 5000;
@@ -50,6 +51,9 @@ export default class Editor extends React.Component<Record<string, never>, Edito
   /** The note EditorKit last streamed; setEditorRawText does not carry the id */
   noteUuid?: string;
 
+  /** That note itself, which saves go to */
+  shownNote?: KitNote;
+
   componentDidMount() {
     this.waitTimer = setTimeout(() => this.setState({ waitTimedOut: true }), NOTE_WAIT_MS);
   }
@@ -62,6 +66,7 @@ export default class Editor extends React.Component<Record<string, never>, Edito
     const delegate: EditorKitDelegate = {
       onNoteValueChange: async (note) => {
         this.noteUuid = note.uuid;
+        this.shownNote = note;
       },
       setEditorRawText: (text: string) => {
         // A late echo of an earlier save would undo what was typed since.
@@ -104,7 +109,9 @@ export default class Editor extends React.Component<Record<string, never>, Edito
      */
     try {
       releaseSavedPayloads(this.editorKit);
-      this.editorKit.onEditorValueChanged(text);
+      this.shownNote = saveToShownNote(this.editorKit, this.shownNote, text, () =>
+        this.editorKit.onEditorValueChanged(text)
+      );
     } catch (error) {
       console.log('Error saving note:', error);
     }
