@@ -51,6 +51,12 @@ export default class Editor extends React.Component<Record<string, never>, Edito
   /** The note EditorKit last streamed; setEditorRawText does not carry the id */
   noteUuid?: string;
 
+  /** The note whose text is shown; streamed text of another one is a switch */
+  shownNoteUuid?: string;
+
+  /** True when the last streamed text already counted as a note switch */
+  switchHandled = false;
+
   /** That note itself, which saves go to */
   shownNote?: KitNote;
 
@@ -73,10 +79,23 @@ export default class Editor extends React.Component<Record<string, never>, Edito
         if (this.echoGuard.isStaleEcho(this.noteUuid, text, this.state.rawText)) {
           return;
         }
-        this.setState({ rawText: text, noteReceived: true });
+        // After a metadata-only stream of the next note, EditorKit takes its
+        // text for an update of the same one and clearUndoHistory never comes.
+        const switched = this.noteUuid !== this.shownNoteUuid;
+        this.shownNoteUuid = this.noteUuid;
+        this.switchHandled = switched;
+        this.setState(({ historyEpoch }) => ({
+          rawText: text,
+          noteReceived: true,
+          historyEpoch: switched ? historyEpoch + 1 : historyEpoch,
+        }));
       },
       // EditorKit calls this after setEditorRawText when the note changed.
       clearUndoHistory: () => {
+        if (this.switchHandled) {
+          this.switchHandled = false;
+          return;
+        }
         this.setState(({ historyEpoch }) => ({ historyEpoch: historyEpoch + 1 }));
       },
       handleRequestForContentHeight: () => undefined,

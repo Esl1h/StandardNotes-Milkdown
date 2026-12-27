@@ -108,6 +108,26 @@ describe('Editor', () => {
     expect(FakeCrepe.all[1]?.getMarkdown()).toBe('# Two');
   });
 
+  it('recreates the visual editor when the switch is only seen in the note id', async () => {
+    const { loadNote, syncRemote } = setup();
+    const stream = (uuid: string) =>
+      act(() =>
+        kit.delegate.onNoteValueChange?.({ uuid } as Parameters<
+          NonNullable<EditorKitDelegate['onNoteValueChange']>
+        >[0])
+      );
+    await stream('a');
+    loadNote('# One');
+    await waitFor(() => expect(FakeCrepe.all[FakeCrepe.all.length - 1]?.created).toBe(true));
+
+    // After a metadata-only stream of note b, EditorKit sends no clearUndoHistory.
+    await stream('b');
+    syncRemote('# Two');
+
+    await waitFor(() => expect(FakeCrepe.all).toHaveLength(2));
+    expect(FakeCrepe.all[0]?.destroyed).toBe(true);
+  });
+
   it('waits for the note before rendering anything editable', () => {
     setup();
     // The EditorKit delegate has not delivered a note yet.
