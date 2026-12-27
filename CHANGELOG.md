@@ -4,6 +4,18 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.1.4] - 2026-12-27
+
+### Fixed
+
+- Save an edit into the note on screen
+- Do not resend a note after switching
+- Reset the undo history on every note switch
+
+### Documentation
+
+- Describe the paste limits and the sync guard
+
 ## [1.1.3] - 2026-11-25
 
 ### Fixed
